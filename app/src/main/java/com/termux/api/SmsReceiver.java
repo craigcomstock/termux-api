@@ -17,14 +17,15 @@
 package com.termux.api;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Environment;
-import android.support.v4.app.NotificationManagerCompat;
 import android.telephony.SmsMessage;
-import android.util.Log;
-import com.termux.api.util.TermuxApiLogger;
+import com.termux.shared.logger.Logger;
 import java.io.IOException;
 import java.io.File;
 import java.io.FileWriter;
@@ -41,7 +42,7 @@ public class SmsReceiver extends BroadcastReceiver {
     
     @Override
     public void onReceive(Context context, Intent intent) {
-	TermuxApiLogger.info("Got SMS broadcast..." + intent.getAction());
+	Logger.logInfo("Got SMS broadcast..." + intent.getAction());
 	// Do I want to act on SMS_DELIVER or SMS_RECEIVED?
 	// https://developer.android.com/reference/android/provider/Telephony.Sms.Intents#SMS_DELIVER_ACTION
 	// SMS_DELIVER is sent only to main app that is expected to save the message
@@ -52,7 +53,7 @@ public class SmsReceiver extends BroadcastReceiver {
 	    return;
 	}
 
-	TermuxApiLogger.info("SmsReceiver.onReceive() was called");
+	Logger.logInfo("SmsReceiver.onReceive() was called");
 	
         Object[] smsExtra = (Object[]) intent.getExtras().get("pdus");
         String body = "";
@@ -63,7 +64,7 @@ public class SmsReceiver extends BroadcastReceiver {
             SmsMessage sms = SmsMessage.createFromPdu((byte[]) smsExtra[i]);
             body += sms.getMessageBody();
 	    // TODO when do we get more than one PDU and how do we know which originating address and timestamp to use? The first one!? :p
-	    TermuxApiLogger.info("pdu["+i+"], body="+sms.getMessageBody()+", from="+sms.getOriginatingAddress()+", timestamp="+sms.getTimestampMillis());
+	    Logger.logInfo("pdu["+i+"], body="+sms.getMessageBody()+", from="+sms.getOriginatingAddress()+", timestamp="+sms.getTimestampMillis());
 	    if (i == 0) {
 		from = sms.getOriginatingAddress();
 		timestamp = sms.getTimestampMillis();
@@ -71,7 +72,7 @@ public class SmsReceiver extends BroadcastReceiver {
         }
 
 	if (smsExtra.length == 0) {
-	    TermuxApiLogger.error("message has no PDUs so not sure how to get anything from it");
+	    Logger.logError("message has no PDUs so not sure how to get anything from it");
 	    return;
 	}
 
@@ -79,7 +80,7 @@ public class SmsReceiver extends BroadcastReceiver {
 	String destDir = MessageFormat.format("{0}/smsmms", storagePath);
 	new File(destDir).mkdirs();
 	String destPath = destDir + "/spool";
-	TermuxApiLogger.error("writing SMS to filename="+destPath);
+	Logger.logError("writing SMS to filename="+destPath);
 	// kinda bogus, but add a (self) as a to field to keep things inline with MMS group messages?
 	String msg = DATE_FORMAT.format(timestamp) + " " + from + " => (self) " + body + "\n";
 	try {
@@ -88,7 +89,7 @@ public class SmsReceiver extends BroadcastReceiver {
 	    writer.write(msg);
 	    writer.close();
 	} catch (IOException ioe) {
-	    TermuxApiLogger.error("Failed to write msg: "+msg);
+	    Logger.logError("Failed to write msg: "+msg);
 	    ioe.printStackTrace();
 	}
 	// TODO make notifications optional by configuration in ~/.termux/sms.config or something
@@ -97,12 +98,19 @@ public class SmsReceiver extends BroadcastReceiver {
         Notification notification = new Notification.Builder(context)
                 .setContentText(body)
                 .setContentTitle("sms:" + from + ":")
-                .setSmallIcon(R.drawable.ic_alert)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .build();
-        NotificationManagerCompat notificationManagerCompat = NotificationManagerCompat.from(context);
-        notificationManagerCompat.notify(1, notification);
 
+		NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+		// copied from NotificationAPI
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			NotificationChannel channel = new NotificationChannel("sms-receiver-notification",
+					"Termux API SMS Receiver notification channel", NotificationManager.IMPORTANCE_NONE);
+			manager.createNotificationChannel(channel);
+		}
+
+		manager.notify(1, notification);
     }
 
 }

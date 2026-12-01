@@ -23,6 +23,7 @@ import com.termux.api.apis.InfraredAPI;
 import com.termux.api.apis.JobSchedulerAPI;
 import com.termux.api.apis.KeystoreAPI;
 import com.termux.api.apis.LocationAPI;
+import com.termux.api.apis.MediaButtonAPI;
 import com.termux.api.apis.MediaPlayerAPI;
 import com.termux.api.apis.MediaScannerAPI;
 import com.termux.api.apis.MicRecorderAPI;
@@ -86,12 +87,12 @@ public class TermuxApiReceiver extends BroadcastReceiver {
     }
 
     private void doWork(Context context, Intent intent) {
-	TermuxApiLogger.error("TermuxApiReceiver, intent:"+intent);
-	TermuxApiLogger.error("TermuxApiReceiver, resultCode="+getResultCode());
-	TermuxApiLogger.error("TermuxApiReceiver, extras:"+intent.getExtras());
-	TermuxApiLogger.error("TermuxApiReceiver, data string:"+intent.getDataString());
+	Logger.logError("TermuxApiReceiver, intent:"+intent);
+	Logger.logError("TermuxApiReceiver, resultCode="+getResultCode());
+	Logger.logError("TermuxApiReceiver, extras:"+intent.getExtras());
+	Logger.logError("TermuxApiReceiver, data string:"+intent.getDataString());
 	for (String key : intent.getExtras().keySet()) {
-	    TermuxApiLogger.error("TermuxApiReceiver, extra["+key+"]="+intent.getExtras().get(key));
+	    Logger.logError("TermuxApiReceiver, extra["+key+"]="+intent.getExtras().get(key));
 	}
 	
         String apiMethod = intent.getStringExtra("api_method");
@@ -99,7 +100,7 @@ public class TermuxApiReceiver extends BroadcastReceiver {
             Logger.logError(LOG_TAG, "Missing 'api_method' extra");
             return;
         }
-	TermuxApiLogger.error("intent had extra, api_method="+apiMethod);
+	Logger.logError("intent had extra, api_method="+apiMethod);
 
         switch (apiMethod) {
 case "MediaButton":

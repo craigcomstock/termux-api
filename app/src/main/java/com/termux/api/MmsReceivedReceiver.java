@@ -1,14 +1,15 @@
 package com.termux.api;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Environment;
-import android.support.v4.app.NotificationManagerCompat;
 import android.provider.Telephony;
 import android.util.Log;
-import com.termux.api.util.TermuxApiLogger;
 
 import java.io.IOException;
 import java.io.File;
@@ -19,6 +20,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.text.MessageFormat;
 import java.text.SimpleDateFormat;
+import com.termux.shared.logger.Logger;
+
 
 public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsReceivedReceiver {
     private static final String TAG = "MmsReceivedReceiver-api";
@@ -44,7 +47,7 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 		    String destDir = MessageFormat.format("{0}/smsmms", storagePath);
 		    new File(destDir).mkdirs();
 		    String destPath = destDir + "/spool";
-		    TermuxApiLogger.error("writing MMS to filename="+destPath);
+		    Logger.logError("writing MMS to filename="+destPath);
 		    String msg = DATE_FORMAT.format(dateReceived) + " " + addr + " " + message + "\n";
 		    try {
 			File file = new File(destPath);
@@ -52,7 +55,7 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 			writer.write(msg);
 			writer.close();
 		    } catch (IOException ioe) {
-			TermuxApiLogger.error("Failed to write msg: "+msg);
+			Logger.logError("Failed to write msg: "+msg);
 			ioe.printStackTrace();
 		    }
 
@@ -60,11 +63,19 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 		    Notification notification = new Notification.Builder(context)
 			.setContentText(message)
 			.setContentTitle("mms: " + addr + ":")
-			.setSmallIcon(R.drawable.ic_alert)
 			.setStyle(new Notification.BigTextStyle().bigText(message))
 			.build();
-		    NotificationManagerCompat notificationManagerCompat = NotificationManagerCompat.from(context);
-		    notificationManagerCompat.notify(1, notification);
+
+			NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+			// copied from NotificationAPI
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				NotificationChannel channel = new NotificationChannel("sms-receiver-notification",
+						"Termux API SMS Receiver notification channel", NotificationManager.IMPORTANCE_NONE);
+				manager.createNotificationChannel(channel);
+			}
+
+		    manager.notify(1, notification);
 		} while (cursor.moveToNext());
 	    }
 	} finally {
@@ -163,7 +174,7 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 				os.write(buffer, 0, length);
 			    }
 			} catch(IOException ioe) {
-			    TermuxApiLogger.error("Failed to copy data from "+partURI+" to "+destPath);
+			    Logger.logError("Failed to copy data from "+partURI+" to "+destPath);
 			    ioe.printStackTrace();
 			} finally {
 			    if (os != null) {
@@ -215,7 +226,7 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 	String destDir = MessageFormat.format("{0}/smsmms", storagePath);
 	new File(destDir).mkdirs();
 	String destPath = destDir + "/spool";
-	TermuxApiLogger.error("writing MMS to destPath="+destPath);
+	Logger.logError("writing MMS to destPath="+destPath);
 	String msg = " ERROR: " + error + "\n";
 	try {
 	    File file = new File(destPath);
@@ -223,7 +234,7 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 	    writer.write(msg);
 	    writer.close();
 	} catch (IOException ioe) {
-	    TermuxApiLogger.error("Failed to write msg: "+msg);
+	    Logger.logError("Failed to write msg: "+msg);
 	    ioe.printStackTrace();
 	}
 	
@@ -231,11 +242,19 @@ public class MmsReceivedReceiver extends com.klinker.android.send_message.MmsRec
 	Notification notification = new Notification.Builder(context)
 	    .setContentText(msg)
 	    .setContentTitle("mms: " + msg)
-	    .setSmallIcon(R.drawable.ic_alert)
 	    .setStyle(new Notification.BigTextStyle().bigText(msg))
 	    .build();
-	NotificationManagerCompat notificationManagerCompat = NotificationManagerCompat.from(context);
-	notificationManagerCompat.notify(1, notification);
+
+		NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+
+		// copied from NotificationAPI
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+			NotificationChannel channel = new NotificationChannel("sms-receiver-notification",
+					"Termux API SMS Receiver notification channel", NotificationManager.IMPORTANCE_NONE);
+			manager.createNotificationChannel(channel);
+		}
+
+		manager.notify(1, notification);
     }
 
     public MmscInformation getMmscInfoForReceptionAck() {

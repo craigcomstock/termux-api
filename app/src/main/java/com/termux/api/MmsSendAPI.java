@@ -11,7 +11,6 @@ import android.telephony.SmsManager;
 import android.util.Log;
 
 import com.termux.api.util.ResultReturner;
-import com.termux.api.util.TermuxApiLogger;
 
 import java.io.PrintWriter;
 import java.io.File;
@@ -23,7 +22,7 @@ import java.text.MessageFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-
+import com.termux.shared.logger.Logger;
 
 import com.klinker.android.send_message.ApnUtils;
 import com.klinker.android.send_message.Settings;
@@ -45,7 +44,7 @@ public class MmsSendAPI {
 		    if (recipient != null) recipients = new String[]{recipient};
 		}
 		if (recipients == null || recipients.length == 0) {
-		    TermuxApiLogger.error("No recipients given");
+		    Logger.logError("No recipients given");
 		    return;
 		}
 
@@ -99,7 +98,7 @@ public class MmsSendAPI {
 		    writer.write(msg);
 		    writer.close();
 		} catch (IOException ioe) {
-		    TermuxApiLogger.error("Failed to write msg: "+msg);
+		    Logger.logError("Failed to write msg: "+msg);
 		    ioe.printStackTrace();
 		}
 		transaction.sendNewMessage(message, Transaction.NO_THREAD_ID);

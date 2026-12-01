@@ -21,7 +21,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
-import com.termux.api.util.TermuxApiLogger;
+import com.termux.shared.logger.Logger;
+
 
 // android-smsmms/sample has only PushReceiver and extends that with not impl
 
@@ -40,14 +41,14 @@ public class MmsReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-	TermuxApiLogger.error("Got MMS broadcast..." + intent.getAction());
+	Logger.logError("Got MMS broadcast..." + intent.getAction());
 
 	if (intent.getAction() != "android.provider.Telephony.WAP_PUSH_DELIVER") {
-	    TermuxApiLogger.error("Not WAP_PUSH_DELIVER so skip");
+	    Logger.logError("Not WAP_PUSH_DELIVER so skip");
 	}
 
-	TermuxApiLogger.error("WAP_PUSH_DELIVER got extras="+intent.getExtras().toString());
-	TermuxApiLogger.error("WAP_PUSH_DELIVER pdus="+intent.getExtras().get("pdus"));
+	Logger.logError("WAP_PUSH_DELIVER got extras="+intent.getExtras().toString());
+	Logger.logError("WAP_PUSH_DELIVER pdus="+intent.getExtras().get("pdus"));
     }
 }
 */
