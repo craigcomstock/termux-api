@@ -23,6 +23,7 @@ import com.termux.api.apis.InfraredAPI;
 import com.termux.api.apis.JobSchedulerAPI;
 import com.termux.api.apis.KeystoreAPI;
 import com.termux.api.apis.LocationAPI;
+import com.termux.api.apis.MediaButtonAPI;
 import com.termux.api.apis.MediaPlayerAPI;
 import com.termux.api.apis.MediaScannerAPI;
 import com.termux.api.apis.MicRecorderAPI;
@@ -86,13 +87,25 @@ public class TermuxApiReceiver extends BroadcastReceiver {
     }
 
     private void doWork(Context context, Intent intent) {
+	Logger.logError("TermuxApiReceiver, intent:"+intent);
+	Logger.logError("TermuxApiReceiver, resultCode="+getResultCode());
+	Logger.logError("TermuxApiReceiver, extras:"+intent.getExtras());
+	Logger.logError("TermuxApiReceiver, data string:"+intent.getDataString());
+	for (String key : intent.getExtras().keySet()) {
+	    Logger.logError("TermuxApiReceiver, extra["+key+"]="+intent.getExtras().get(key));
+	}
+	
         String apiMethod = intent.getStringExtra("api_method");
         if (apiMethod == null) {
             Logger.logError(LOG_TAG, "Missing 'api_method' extra");
             return;
         }
+	Logger.logError("intent had extra, api_method="+apiMethod);
 
         switch (apiMethod) {
+case "MediaButton":
+    MediaButtonAPI.onReceive(this, context, intent);
+    break;
             case "AudioInfo":
                 AudioAPI.onReceive(this, context, intent);
                 break;
@@ -213,11 +226,22 @@ public class TermuxApiReceiver extends BroadcastReceiver {
                     SmsInboxAPI.onReceive(this, context, intent);
                 }
                 break;
+	    case "MmsSend":
+		if (TermuxApiPermissionActivity.checkAndRequestPermissions(context, intent, Manifest.permission.READ_SMS, Manifest.permission.READ_PHONE_STATE)) {
+		    // TODO no Manifest.permission is appropriate for MmsSend as far as I can tell.
+		    MmsSendAPI.onReceive(this, context, intent);
+		}
+		break;
             case "SmsSend":
-                if (TermuxApiPermissionActivity.checkAndRequestPermissions(context, intent, Manifest.permission.READ_PHONE_STATE, Manifest.permission.SEND_SMS)) {
+                if (TermuxApiPermissionActivity.checkAndRequestPermissions(context, intent, Manifest.permission.SEND_SMS)) {
                     SmsSendAPI.onReceive(this, context, intent);
                 }
                 break;
+	    case "SmsSetup":
+		if (TermuxApiPermissionActivity.checkAndRequestPermissions(context, intent, Manifest.permission.RECEIVE_SMS)) { // , Manifest.permission.RECEIVE_WAP_PUSH
+		    SmsSetupAPI.onReceive(this, context, intent);
+		}
+		break;
             case "StorageGet":
                 StorageGetAPI.onReceive(this, context, intent);
                 break;

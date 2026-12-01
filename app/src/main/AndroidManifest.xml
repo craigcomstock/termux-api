@@ -6,6 +6,26 @@
 
 
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- android-smsmms library needs -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.WRITE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.provider.Telephony.SMS_RECEIVED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Resolve phone numbers to contact names: -->
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -44,6 +64,12 @@
     <permission android:name="${TERMUX_PACKAGE_NAME}.sharedfiles.READ_WRITE" android:protectionLevel="signature" />
 
 
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+		     tools:ignore="ProtectedPermissions" />
+    <!-- TODO: android-smsmms/sample didn't have WRITE_APN_SETTINGS, do we need it? -->
+    <uses-permission android:name="android.permission.WRITE_APN_SETTINGS"
+		     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
     <!-- Some of the used permissions imply uses-feature, so we need to make it optional.
          See http://developer.android.com/guide/topics/manifest/uses-feature-element.html#permissions -->
@@ -216,6 +242,65 @@
         <service android:name=".apis.UsbAPI$UsbService"
             android:exported="false" />
 
-    </application>
+        <service
+            android:name=".SchedulerJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
+
+        <service android:name="com.android.mms.transaction.TransactionService" />
+	
+        <receiver
+            android:name=".SmsReceiver"
+            android:permission="android.permission.BROADCAST_SMS">
+          <intent-filter>
+            <action android:name="android.provider.Telephony.SMS_DELIVER"/>
+          </intent-filter>
+        </receiver>
+
+	<receiver
+	    android:name=".MmsReceiver"
+	    android:permission="android.permission.BROADCAST_WAP_PUSH">
+	  <intent-filter>
+	    <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER"/>
+	    <data android:mimeType="application/vnd.wap.mms-message" />
+	  </intent-filter>
+	</receiver>
+
+        <receiver
+            android:name=".MmsSentReceiver"
+            android:taskAffinity="com.klinker.android.messaging.MMS_SENT"/>
+	
+        <receiver
+            android:name=".MmsReceivedReceiver"
+	    android:taskAffinity="com.klinker.android.messaging.MMS_RECEIVED"/>
+
+        <service
+            android:name=".HeadlessSmsSendService"
+            android:exported="true"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE" >
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+	</service>
+
+        <activity android:name=".ComposeSmsActivity" >
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />                
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </activity>
+	
+      </application>
 
 </manifest>
